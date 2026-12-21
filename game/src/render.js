@@ -1,59 +1,36 @@
 // render.js — everything the player sees: the room, overlays, inventory, hints,
-// sounds and the screenshot helper (?shot=room|keypad|safe|win).
-// It owns the DOM; puzzles.js owns the rules; state.js owns the data.
+// sounds and the keyboard. It owns the DOM; puzzles.js owns the rules;
+// state.js owns the data; sound.js owns the audio; hints.js owns the hints.
 
 import {
-  elapsedSeconds, formatTime, hintDue, nextHint,
+  ITEM_TEXTS, elapsedSeconds, formatTime, hintDue,
 } from './state.js';
+import { nextHint } from './hints.js';
 import {
-  keypadDigit, lookAt, lookAtPainting, safeDialClick, searchRug, submitDrawerCode, tryDoor,
+  installGear, keypadDigit, lookAt, lookAtPainting, pressSeasonBook,
+  safeDialClick, searchRug, strikeChime, submitDrawerCode, tryDoor, windClock,
 } from './puzzles.js';
+import { makeSound } from './sound.js';
+import { applyShotParam } from './shots.js';
 
 const ITEM_LABELS = {
   'torn-note': 'Torn note',
+  'journal-page': 'Journal page',
+  'brass-gear': 'Brass gear',
   'safe-note': 'Safe-dial note',
-  magnifier: 'Magnifying glass',
+  'winding-key': 'Winding key',
+  'chime-note': 'Chime note',
   'brass-key': 'Brass key',
 };
 
 const DIAL_NUMBERS = 20; // the safe dial is numbered 0–19
 const DIRECTION_ARROW = { left: '⟲', right: '⟳' };
-
-/** Tiny WebAudio blips — no audio files, no network. */
-function makeSound() {
-  let ctx = null;
-  const ensure = () => {
-    if (!ctx) {
-      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { ctx = null; }
-    }
-    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
-    return ctx;
-  };
-  const tone = (freq, ms, type = 'sine', delay = 0) => {
-    const c = ensure();
-    if (!c) return;
-    const t0 = c.currentTime + delay;
-    const osc = c.createOscillator();
-    const gain = c.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t0);
-    gain.gain.setValueAtTime(0.12, t0);
-    gain.gain.exponentialRampToValueAtTime(0.001, t0 + ms / 1000);
-    osc.connect(gain).connect(c.destination);
-    osc.start(t0);
-    osc.stop(t0 + ms / 1000 + 0.02);
-  };
-  return {
-    click: () => tone(660, 70, 'sine'),
-    open: () => { tone(523, 120); tone(784, 180, 'sine', 0.09); },
-    error: () => tone(160, 220, 'square'),
-    win: () => { tone(523, 150); tone(659, 150, 'sine', 0.12); tone(784, 320, 'sine', 0.24); },
-  };
-}
+const SEASON_GLYPHS = { spring: '❀', summer: '☀', autumn: '🍂', winter: '❄' };
+const CHIME_LABELS = { low: 'Low', mid: 'Middle', high: 'High' };
 
 /** Wire the whole game up. `state` comes from state.js's newState(). */
 export function initGame(state) {
-  const sound = makeSound();
+  const sound = makeSound(() => state.muted);
   const $ = (id) => document.getElementById(id);
   const toastEl = $('toast');
   let toastTimer = null;
@@ -67,7 +44,7 @@ export function initGame(state) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4200);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4600);
   }
 
   // ---------- inventory ----------
@@ -91,10 +68,7 @@ export function initGame(state) {
         sound.click();
         state.selectedItem = state.selectedItem === id ? null : id;
         renderInventory();
-        if (id === 'torn-note') toast('“The painting remembers the hour the master left.”');
-        else if (id === 'safe-note') toast('“12 left, 7 right, 3 left.”');
-        else if (id === 'magnifier') toast('A fine brass magnifying glass. Handy for small print — like a painted clock.');
-        else if (id === 'brass-key') toast('A heavy brass key. It looks like it fits the exit door.');
+        toast(ITEM_TEXTS[id] ?? id);
       });
       ul.appendChild(li);
     }
@@ -111,7 +85,13 @@ export function initGame(state) {
     $('drawer').classList.toggle('open', state.drawerOpen);
     $('safe').classList.toggle('open', state.safeOpen);
     $('rug').classList.toggle('lifted', state.rugSearched);
-    $('door').classList.toggle('unlocked', state.inventory.includes('brass-key'));
+    $('bookshelf').classList.toggle('open', state.bookshelfOpen);
+    $('grandfather-clock').classList.toggle('restored', state.clockRestored);
+    $('wall-clock').classList.toggle('ticking', state.clockRestored);
+    $('room').classList.toggle('time-restored', state.clockRestored);
+    $('door').classList.toggle('frost-gone', state.clockRestored);
+    $('door').classList.toggle('unlocked', state.clockRestored && state.inventory.includes('brass-key'));
+    if (state.clockRestored) sound.startTicking();
   }
 
   // ---------- overlays ----------
@@ -121,11 +101,26 @@ export function initGame(state) {
   function closeOverlay(id) {
     $(id).hidden = true;
   }
+  function closeTopOverlay() {
+    const open = [...document.querySelectorAll('.overlay')].filter((o) => !o.hidden).pop();
+    if (open) { sound.click(); open.hidden = true; }
+  }
   document.querySelectorAll('.close-overlay').forEach((btn) => {
     btn.addEventListener('click', () => { sound.click(); closeOverlay(btn.dataset.close); });
   });
   document.querySelectorAll('.overlay').forEach((ov) => {
     ov.addEventListener('click', (e) => { if (e.target === ov) ov.hidden = true; });
+  });
+  $('intro-begin').addEventListener('click', () => { sound.click(); sound.startAmbient(); closeOverlay('intro-overlay'); });
+  $('story-btn').addEventListener('click', () => { sound.click(); openOverlay('intro-overlay'); });
+
+  // ---------- sound toggle ----------
+  $('sound-btn').addEventListener('click', () => {
+    state.muted = !state.muted;
+    sound.setMuted(state.muted);
+    $('sound-btn').textContent = state.muted ? '\uD83D\uDD07' : '\uD83D\uDD0A';
+    $('sound-btn').setAttribute('aria-pressed', String(state.muted));
+    if (!state.muted) sound.click();
   });
 
   // ---------- keypad ----------
@@ -148,7 +143,7 @@ export function initGame(state) {
   zero.addEventListener('click', () => { sound.click(); keypadEntry = keypadDigit(keypadEntry, '0'); renderKeypad(); });
   keypadGrid.appendChild(zero);
   $('keypad-clear').addEventListener('click', () => { sound.click(); keypadEntry = ''; renderKeypad(); });
-  $('keypad-enter').addEventListener('click', () => {
+  function submitKeypad() {
     const result = submitDrawerCode(state, keypadEntry);
     if (result.ok) {
       sound.open();
@@ -156,7 +151,7 @@ export function initGame(state) {
       $('keypad-msg').className = 'panel-msg ok';
       renderInventory(); renderRoom();
       keypadEntry = '';
-      setTimeout(() => { closeOverlay('keypad-overlay'); renderKeypad(); toast(result.message); }, 1600);
+      setTimeout(() => { closeOverlay('keypad-overlay'); renderKeypad(); toast(result.message); }, 1700);
     } else {
       sound.error();
       $('keypad-msg').textContent = result.message;
@@ -165,7 +160,8 @@ export function initGame(state) {
       keypadEntry = '';
       setTimeout(renderKeypad, 900);
     }
-  });
+  }
+  $('keypad-enter').addEventListener('click', submitKeypad);
 
   // ---------- safe dial ----------
   const numbersEl = $('safe-numbers');
@@ -209,7 +205,7 @@ export function initGame(state) {
       msg.textContent = result.message;
       msg.className = 'panel-msg ok';
       renderInventory(); renderRoom();
-      setTimeout(() => { closeOverlay('safe-overlay'); toast(result.message); }, 1600);
+      setTimeout(() => { closeOverlay('safe-overlay'); toast(result.message); }, 1700);
     } else {
       sound.click();
       msg.textContent = result.message;
@@ -223,9 +219,112 @@ export function initGame(state) {
     renderSafe();
   });
 
+  // ---------- bookshelf: the season books ----------
+  function renderBookshelf() {
+    const pressed = state.seasonProgress.map((s) => `${SEASON_GLYPHS[s]} ${s[0].toUpperCase()}${s.slice(1)}`);
+    $('season-progress').textContent = `Pressed: ${pressed.length ? pressed.join('  →  ') : '—'}`;
+    document.querySelectorAll('.season-book').forEach((b) => {
+      b.classList.toggle('pressed', state.seasonProgress.includes(b.dataset.season));
+    });
+    $('bookshelf-compartment').hidden = !state.bookshelfOpen;
+    if (state.bookshelfOpen) {
+      $('bookshelf-sub').textContent = 'The journal was right. The compartment holds a winding key and another page.';
+    } else if (state.inventory.includes('journal-page')) {
+      $('bookshelf-sub').textContent = '“As the year turns, so turn the books.” — the journal page in your pocket.';
+    }
+  }
+  document.querySelectorAll('.season-book').forEach((b) => {
+    b.addEventListener('click', () => {
+      const season = b.dataset.season;
+      if (state.bookshelfOpen) return;
+      const result = pressSeasonBook(state, season);
+      const msg = $('bookshelf-msg');
+      if (result.done) {
+        sound.open();
+        msg.textContent = result.message;
+        msg.className = 'panel-msg ok';
+        renderInventory(); renderRoom(); renderBookshelf();
+        setTimeout(() => { closeOverlay('bookshelf-overlay'); toast(result.message); }, 2000);
+      } else if (result.reset) {
+        sound.error();
+        msg.textContent = result.message;
+        msg.className = 'panel-msg error';
+        $('season-books').classList.add('shake');
+        setTimeout(() => $('season-books').classList.remove('shake'), 350);
+        renderBookshelf();
+      } else {
+        sound.click();
+        msg.textContent = result.message;
+        msg.className = 'panel-msg ok';
+        renderBookshelf();
+      }
+    });
+  });
+
+  // ---------- master clock: gear, winding key, chimes ----------
+  function renderClock() {
+    $('gear-slot').classList.toggle('done', state.gearInstalled);
+    $('gear-slot').querySelector('span:last-child').textContent = state.gearInstalled ? 'Gear fitted ✓' : 'Fit the gear';
+    $('wind-btn').classList.toggle('done', state.clockWound);
+    $('wind-btn').querySelector('span:last-child').textContent = state.clockWound ? 'Wound ✓' : 'Wind the key';
+    const struck = state.chimeProgress.map((r) => CHIME_LABELS[r]);
+    $('chime-progress').textContent = `Chime: ${struck.length ? struck.join('  →  ') : '—'}`;
+    $('clock-face-wrap').classList.toggle('awake', state.clockRestored);
+    $('clock-sub').textContent = state.clockRestored
+      ? 'It lives. The pendulum swings, the hands turn — time flows again.'
+      : 'Stopped at 4:20. Its pendulum hangs still, and one gear is missing.';
+  }
+  function clockMessage(text, kind) {
+    const msg = $('clock-msg');
+    msg.textContent = text;
+    msg.className = `panel-msg ${kind}`;
+  }
+  $('gear-slot').addEventListener('click', () => {
+    const result = installGear(state);
+    if (result.ok) { sound.thunk(); clockMessage(result.message, 'ok'); }
+    else { sound.error(); clockMessage(result.message, 'error'); }
+    renderInventory(); renderRoom(); renderClock();
+  });
+  $('wind-btn').addEventListener('click', () => {
+    const result = windClock(state);
+    if (result.ok) { sound.thunk(); clockMessage(result.message, 'ok'); }
+    else { sound.error(); clockMessage(result.message, 'error'); }
+    renderInventory(); renderRoom(); renderClock();
+  });
+  document.querySelectorAll('.chime-rod').forEach((b) => {
+    b.addEventListener('click', () => {
+      const rod = b.dataset.rod;
+      const result = strikeChime(state, rod);
+      if (result.already) {
+        sound.chimeRod(rod);
+        clockMessage(result.message, 'ok');
+      } else if (result.reset) {
+        sound.discord();
+        clockMessage(result.message, 'error');
+      } else if (result.restored) {
+        sound.restore();
+        clockMessage(result.message, 'ok');
+        renderInventory(); renderRoom(); renderClock();
+        setTimeout(() => {
+          closeOverlay('clock-overlay');
+          toast('The master clock wakes. Pendulum swinging, hands turning — time flows again, and the frost melts from the door.');
+        }, 2100);
+        return;
+      } else if (result.done || result.progress.length > 0) {
+        sound.chimeRod(rod);
+        clockMessage(result.message, 'ok');
+      } else {
+        sound.error();
+        clockMessage(result.message, 'error');
+      }
+      renderClock();
+    });
+  });
+
   // ---------- room hotspots ----------
   function onObject(object) {
     sound.click();
+    sound.startAmbient();
     switch (object) {
       case 'rug': {
         const msg = searchRug(state);
@@ -240,10 +339,17 @@ export function initGame(state) {
         break;
       }
       case 'drawer': {
-        if (state.drawerOpen) { toast('The drawer stands open. The note and the magnifying glass are yours.'); break; }
+        if (state.drawerOpen) { toast('The drawer stands open. The note, the gear and the journal page are yours.'); break; }
         keypadEntry = '';
         renderKeypad();
         openOverlay('keypad-overlay');
+        break;
+      }
+      case 'bookshelf': {
+        renderBookshelf();
+        $('bookshelf-msg').textContent = '';
+        $('bookshelf-msg').className = 'panel-msg';
+        openOverlay('bookshelf-overlay');
         break;
       }
       case 'safe': {
@@ -252,6 +358,17 @@ export function initGame(state) {
         $('safe-msg').textContent = '';
         renderSafe();
         openOverlay('safe-overlay');
+        break;
+      }
+      case 'grandfather-clock': {
+        renderClock();
+        clockMessage(
+          state.clockRestored
+            ? 'It lives. The pendulum swings, the hands turn — time flows again.'
+            : 'Three things will wake it: its gear, its winding key, and its own chime.',
+          state.clockRestored ? 'ok' : '',
+        );
+        openOverlay('clock-overlay');
         break;
       }
       case 'door': {
@@ -270,6 +387,18 @@ export function initGame(state) {
   });
   $('desk').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onObject('desk'); }
+  });
+
+  // ---------- keyboard ----------
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeTopOverlay(); return; }
+    if (!$('keypad-overlay').hidden && /^[0-9]$/.test(e.key)) {
+      sound.click();
+      keypadEntry = keypadDigit(keypadEntry, e.key);
+      renderKeypad();
+    } else if (!$('keypad-overlay').hidden && e.key === 'Enter') {
+      submitKeypad();
+    }
   });
 
   // ---------- hints ----------
@@ -301,39 +430,16 @@ export function initGame(state) {
   setInterval(renderTopbar, 1000);
   hintTimer = setInterval(checkHint, 5000);
 
-  // ---------- screenshot helper: ?shot=room|keypad|safe|win ----------
-  function applyShotParam() {
-    const shot = new URLSearchParams(window.location.search).get('shot');
-    if (!shot) return;
-    if (shot === 'keypad') {
-      keypadEntry = '';
-      renderKeypad();
-      openOverlay('keypad-overlay');
-    } else if (shot === 'safe') {
-      // put the game in the state it would be in when the safe is reached
-      state.rugSearched = true; state.noteRead = true; state.paintingSeen = true;
-      state.drawerOpen = true;
-      state.inventory = ['torn-note', 'safe-note', 'magnifier'];
-      renderInventory(); renderRoom();
-      safeSequence = []; safeStep = 0; dialValue = 0;
-      renderSafe();
-      openOverlay('safe-overlay');
-    } else if (shot === 'win') {
-      state.rugSearched = true; state.noteRead = true; state.paintingSeen = true;
-      state.drawerOpen = true; state.safeOpen = true; state.keyTaken = true;
-      state.inventory = ['torn-note', 'safe-note', 'magnifier', 'brass-key'];
-      state.escaped = true;
-      state.startedAt = Date.now() - 214_000; // a believable 3:34 escape
-      state.moves = 14;
-      renderInventory(); renderRoom(); renderTopbar();
-      showWin();
-    }
-    // 'room' (or anything else) is just the plain room.
-  }
-
+  // ---------- boot ----------
   renderInventory();
   renderTopbar();
   renderRoom();
-  applyShotParam();
+  renderBookshelf();
+  renderClock();
+  openOverlay('intro-overlay');
+  applyShotParam({
+    state, sound, openOverlay, closeOverlay, renderInventory, renderRoom,
+    renderTopbar, renderBookshelf, renderClock, renderKeypad, renderSafe, showWin, toast,
+  });
   return { state, toast, onObject, showWin };
 }

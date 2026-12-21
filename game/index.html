@@ -5,26 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Clockmaker's Study — Escape Room</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="room.css">
 </head>
 <body>
 <div id="app">
   <header id="topbar">
     <h1>The Clockmaker&rsquo;s Study</h1>
-    <div id="clock-readout"><span id="timer">00:00</span> &middot; <span id="moves">0 moves</span></div>
+    <div id="topbar-right">
+      <button id="story-btn" title="Read the story again">Story</button>
+      <button id="sound-btn" title="Sound on / off" aria-pressed="false">&#128266;</button>
+      <span id="clock-readout"><span id="timer">00:00</span> &middot; <span id="moves">0 moves</span></span>
+    </div>
   </header>
 
   <!-- The room: one frame, DOM/CSS scene -->
   <main id="room" aria-label="The clockmaker's study">
     <div id="wall"></div>
     <div id="floor"></div>
+    <div id="moonlight"></div>
+    <div id="warm-glow"></div>
+    <div id="dust">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
 
-    <!-- Wall clock (decorative; it reads 10:10 and never helps) -->
+    <!-- Window: moonlight, cold and blue -->
+    <button id="window" class="hotspot" data-object="window" aria-label="Window">
+      <span class="moon"></span>
+      <span class="stars"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="window-bars"></span>
+      <span class="label">Window</span>
+    </button>
+
+    <!-- Wall clock (decorative until time flows again) -->
     <button id="wall-clock" class="hotspot" data-object="wall-clock" aria-label="Wall clock">
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r="46" class="clock-face"/>
         <circle cx="50" cy="50" r="42" class="clock-rim"/>
         <line x1="50" y1="50" x2="30" y2="36" class="hand hour-hand"/>
         <line x1="50" y1="50" x2="69" y2="39" class="hand minute-hand"/>
+        <line id="wall-second" x1="50" y1="50" x2="50" y2="14" class="hand second-hand"/>
         <circle cx="50" cy="50" r="3" class="clock-pin"/>
       </svg>
       <span class="label">Wall clock</span>
@@ -40,22 +59,29 @@
         <line x1="100" y1="62" x2="112" y2="72" class="painting-hand hour"/>
         <line x1="100" y1="62" x2="122" y2="75" class="painting-hand minute"/>
         <circle cx="100" cy="62" r="3" class="painting-pin"/>
+        <path d="M42 128 Q54 100 66 128 Z" class="painting-figure"/>
+        <circle cx="54" cy="96" r="7" class="painting-figure"/>
+        <rect x="28" y="124" width="72" height="6" class="painting-desk"/>
         <text x="100" y="140" class="painting-caption">The master, at his desk</text>
       </svg>
       <span class="label">Painting</span>
     </button>
 
-    <!-- Bookshelf -->
+    <!-- Bookshelf: four season books, one hidden compartment -->
     <button id="bookshelf" class="hotspot" data-object="bookshelf" aria-label="Bookshelf">
       <span class="shelf-row"><i></i><i></i><i></i><i></i><i></i><i></i></span>
       <span class="shelf-row"><i></i><i></i><i></i><i></i><i></i></span>
-      <span class="shelf-row"><i></i><i></i><i></i><i></i></span>
+      <span class="shelf-row shelf-secret"><i></i><i></i><i></i><i></i></span>
       <span class="label">Bookshelf</span>
     </button>
 
-    <!-- Desk with the locked drawer -->
+    <!-- Desk with the locked drawer and a candle -->
     <div id="desk" class="hotspot" data-object="desk" role="button" tabindex="0" aria-label="Desk">
       <div id="desk-top"></div>
+      <button id="candle" class="hotspot" data-object="candle" aria-label="Candle">
+        <span id="candle-flame"></span>
+        <span id="candle-glow"></span>
+      </button>
       <button id="drawer" class="hotspot" data-object="drawer" aria-label="Desk drawer">
         <span id="drawer-handle"></span>
         <span id="drawer-lock" title="Locked">&#128275;</span>
@@ -76,8 +102,27 @@
       <span class="label">Wall safe</span>
     </button>
 
-    <!-- Exit door -->
+    <!-- The master clock: the room's anchor, and its final puzzle -->
+    <button id="grandfather-clock" class="hotspot" data-object="grandfather-clock" aria-label="Master clock">
+      <svg viewBox="0 0 120 280" aria-hidden="true">
+        <rect x="18" y="6" width="84" height="268" rx="6" class="gf-case"/>
+        <circle cx="60" cy="52" r="34" class="gf-face"/>
+        <circle cx="60" cy="52" r="30" class="gf-rim"/>
+        <line x1="60" y1="52" x2="68" y2="62" class="gf-hand hour"/>
+        <line x1="60" y1="52" x2="78" y2="64" class="gf-hand minute"/>
+        <circle cx="60" cy="52" r="3" class="gf-pin"/>
+        <rect x="34" y="104" width="52" height="120" rx="4" class="gf-waist"/>
+        <line id="gf-pendulum" x1="60" y1="112" x2="60" y2="196" class="gf-pendulum"/>
+        <circle id="gf-bob" cx="60" cy="202" r="13" class="gf-bob"/>
+        <circle cx="60" cy="112" r="4" class="gf-pin"/>
+        <rect x="26" y="232" width="68" height="34" rx="4" class="gf-base"/>
+      </svg>
+      <span class="label">Master clock</span>
+    </button>
+
+    <!-- Exit door, rimmed with frost until time flows -->
     <button id="door" class="hotspot" data-object="door" aria-label="Exit door">
+      <span id="door-frost"></span>
       <span id="door-knob"></span>
       <span class="label">Exit door</span>
     </button>
@@ -92,6 +137,22 @@
     <button id="hint-btn" hidden>Hint</button>
     <button id="restart-btn">Restart</button>
   </footer>
+
+  <!-- Intro / story overlay -->
+  <div id="intro-overlay" class="overlay" hidden>
+    <div class="panel story-panel" role="dialog" aria-label="The story so far">
+      <h2>The Clockmaker&rsquo;s Study</h2>
+      <p class="story-text">Elias Vane, master clockmaker, vanished on the night his great clock stopped
+      at <strong>4:20</strong> &mdash; and time in this study stopped with it. Every clock reads the hour
+      it died. The door is sealed by stopped time itself.</p>
+      <p class="story-text">Wake the master clock &mdash; gear, winding key, and its own chime &mdash;
+      and time will flow again. Then, and only then, will the door open.</p>
+      <p class="panel-sub">Click to search the room. Your inventory grows below. If you stall, a hint will appear.</p>
+      <div class="panel-actions">
+        <button id="intro-begin">Step inside</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Keypad overlay (desk drawer) -->
   <div id="keypad-overlay" class="overlay" hidden>
@@ -141,11 +202,72 @@
         <line x1="100" y1="62" x2="112" y2="72" class="painting-hand hour"/>
         <line x1="100" y1="62" x2="122" y2="75" class="painting-hand minute"/>
         <circle cx="100" cy="62" r="3" class="painting-pin"/>
+        <path d="M42 128 Q54 100 66 128 Z" class="painting-figure"/>
+        <circle cx="54" cy="96" r="7" class="painting-figure"/>
+        <rect x="28" y="124" width="72" height="6" class="painting-desk"/>
       </svg>
-      <p id="painting-msg" class="panel-msg">The painted clock reads <strong>4:20</strong> &mdash; the hour the master left.</p>
+      <p id="painting-msg" class="panel-msg">The painted clock reads <strong>4:20</strong> &mdash; the hour the master left, the night every clock in the house stopped.</p>
       <div class="panel-actions">
         <button class="close-overlay" data-close="painting-overlay">Close</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Bookshelf overlay: the season books -->
+  <div id="bookshelf-overlay" class="overlay" hidden>
+    <div class="panel" role="dialog" aria-label="Bookshelf">
+      <h2>The Bookshelf</h2>
+      <p id="bookshelf-sub" class="panel-sub">Four books, four seasons &mdash; and one of them is keeping a secret.</p>
+      <div id="season-books">
+        <button class="season-book" data-season="summer"><span class="season-glyph">&#9728;</span><span>Summer</span></button>
+        <button class="season-book" data-season="winter"><span class="season-glyph">&#10052;</span><span>Winter</span></button>
+        <button class="season-book" data-season="spring"><span class="season-glyph">&#10047;</span><span>Spring</span></button>
+        <button class="season-book" data-season="autumn"><span class="season-glyph">&#127810;</span><span>Autumn</span></button>
+      </div>
+      <p id="season-progress" aria-live="polite">Pressed: &mdash;</p>
+      <div id="bookshelf-compartment" hidden>
+        <p class="compartment-found">The shelf slides aside &mdash; a hidden compartment!</p>
+        <p class="panel-msg ok">Inside: a winding key, and another page of the master&rsquo;s journal.</p>
+      </div>
+      <div class="panel-actions">
+        <button class="close-overlay" data-close="bookshelf-overlay">Close</button>
+      </div>
+      <p id="bookshelf-msg" class="panel-msg"></p>
+    </div>
+  </div>
+
+  <!-- Master clock overlay: gear, winding key, chimes -->
+  <div id="clock-overlay" class="overlay" hidden>
+    <div class="panel clock-panel" role="dialog" aria-label="Master clock">
+      <h2>The Master Clock</h2>
+      <p id="clock-sub" class="panel-sub">Stopped at 4:20. Its pendulum hangs still, and one gear is missing.</p>
+      <div id="clock-face-wrap">
+        <svg viewBox="0 0 200 200" class="clock-big" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" class="gf-face"/>
+          <circle cx="100" cy="100" r="84" class="gf-rim"/>
+          <g id="clock-hands">
+            <line x1="100" y1="100" x2="116" y2="118" class="gf-hand hour"/>
+            <line x1="100" y1="100" x2="136" y2="124" class="gf-hand minute"/>
+          </g>
+          <circle cx="100" cy="100" r="6" class="gf-pin"/>
+        </svg>
+        <div id="clock-pendulum"><span id="clock-bob"></span></div>
+      </div>
+      <div id="clock-steps">
+        <button id="gear-slot" class="clock-step"><span class="step-icon">&#9881;</span><span>Fit the gear</span></button>
+        <button id="wind-btn" class="clock-step"><span class="step-icon">&#8635;</span><span>Wind the key</span></button>
+      </div>
+      <p class="panel-sub">Strike its chime &mdash; three rods, three notes:</p>
+      <div id="chime-rods">
+        <button class="chime-rod" data-rod="low"><span class="rod"></span><span>Low</span></button>
+        <button class="chime-rod" data-rod="mid"><span class="rod"></span><span>Middle</span></button>
+        <button class="chime-rod" data-rod="high"><span class="rod"></span><span>High</span></button>
+      </div>
+      <p id="chime-progress" aria-live="polite">Chime: &mdash;</p>
+      <div class="panel-actions">
+        <button class="close-overlay" data-close="clock-overlay">Close</button>
+      </div>
+      <p id="clock-msg" class="panel-msg"></p>
     </div>
   </div>
 
@@ -153,8 +275,8 @@
   <div id="win-overlay" class="overlay" hidden>
     <div class="panel win-panel" role="dialog" aria-label="You escaped">
       <h2>You escaped!</h2>
-      <p>The brass key turns. The door swings open onto the street, and the study &mdash; its clocks, its
-      secrets, its 4:20 &mdash; is behind you.</p>
+      <p>The brass key turns. The door swings open onto the street &mdash; and behind you, the master
+      clock ticks on, keeping time for a house that has waited years to hear it.</p>
       <p id="win-stats"></p>
       <div class="panel-actions">
         <button id="play-again-btn">Play again</button>

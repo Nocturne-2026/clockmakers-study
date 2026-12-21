@@ -1,5 +1,10 @@
 // state.js — the single source of truth for a playthrough of The Clockmaker's Study.
 // Plain data plus the small set of transitions the puzzles drive. No DOM here.
+//
+// The story: Elias Vane, master clockmaker, vanished the night his master clock
+// stopped at 4:20. Time in the study has stood still ever since, and the exit door
+// is sealed by stopped time. The player restores the master clock — gear, winding
+// key, and its own chime — so time flows again and the door can open.
 
 export const DRAWER_CODE = '420';
 export const SAFE_COMBINATION = [
@@ -7,15 +12,22 @@ export const SAFE_COMBINATION = [
   { number: 7, direction: 'right' },
   { number: 3, direction: 'left' },
 ];
-export const HINT_IDLE_MS = 60_000;
+export const SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'];
+export const CHIME_ORDER = ['low', 'high', 'mid'];
+export const HINT_IDLE_MS = 45_000;
 
-export const HINTS = [
-  'Something on the floor looks out of place. Try the rug.',
-  'The torn note mentions the painting. Look at it closely — what time does its clock show?',
-  'The desk drawer has a keypad. The painting remembers the hour the master left: 4:20.',
-  'Inside the drawer is a note about the safe dial: 12 left, 7 right, 3 left.',
-  'The safe holds a brass key. Use it on the exit door.',
-];
+export const ITEM_TEXTS = {
+  'torn-note': '\u201CThe painting remembers the hour the master left.\u201D',
+  'journal-page':
+    '\u201CThe seasons keep my winding key. Spring first, then Summer, then Autumn, then Winter \u2014 as the year turns, so turn the books.\u201D \u2014 E.V.',
+  'brass-gear': 'A brass gear, warm to the touch. It belongs in the master clock \u2014 the empty socket is shaped exactly like it.',
+  'safe-note':
+    '\u201C12 left, 7 right, 3 left.\u201D And underneath, in smaller script: \u201CNo key turns while the master clock sleeps.\u201D',
+  'winding-key': 'A long brass winding key, its bow worked into a tiny sun. It fits the master clock\u2019s winding square.',
+  'chime-note':
+    '\u201CThe master clock wakes only to its own chime. Three rods, three notes: first the lowest bell that calls the hour, then the highest that wakes the birds, last the middle that holds the day.\u201D \u2014 E.V.',
+  'brass-key': 'A heavy brass key. It looks like it fits the exit door \u2014 once time is moving again.',
+};
 
 /** A fresh game state. */
 export function newState() {
@@ -27,31 +39,25 @@ export function newState() {
     noteRead: false,
     paintingSeen: false,
     drawerOpen: false,
+    bookshelfOpen: false,
     safeOpen: false,
     keyTaken: false,
+    gearInstalled: false,
+    clockWound: false,
+    chimeDone: false,
+    clockRestored: false,
     escaped: false,
+    // the two sequence puzzles keep their partial progress here
+    seasonProgress: [],
+    chimeProgress: [],
     // inventory holds item ids in the order found
     inventory: [],
     // hint bookkeeping
     lastProgressAt: Date.now(),
     hintsShown: 0,
     selectedItem: null,
+    muted: false,
   };
-}
-
-/** Which hint stage the player is on, from the flags (0 = rug, 4 = door). */
-export function hintStage(state) {
-  if (!state.rugSearched) return 0;
-  if (!state.drawerOpen) return 2;
-  if (!state.safeOpen) return 3;
-  return 4;
-}
-
-/** The next hint the player has not seen yet for their current stage. */
-export function nextHint(state) {
-  const stage = hintStage(state);
-  const index = Math.max(stage, state.hintsShown);
-  return { index, text: HINTS[Math.min(index, HINTS.length - 1)] };
 }
 
 /** Record that the player made progress: resets the idle clock for hints. */
@@ -63,6 +69,11 @@ export function markProgress(state) {
 /** Add an item to the inventory if it is not already there. */
 export function addItem(state, id) {
   if (!state.inventory.includes(id)) state.inventory.push(id);
+}
+
+/** Remove an item from the inventory (the gear leaves your pocket when fitted). */
+export function removeItem(state, id) {
+  state.inventory = state.inventory.filter((item) => item !== id);
 }
 
 /** Elapsed whole seconds since the game started. */
