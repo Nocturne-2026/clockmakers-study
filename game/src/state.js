@@ -27,6 +27,7 @@ export const ITEM_TEXTS = {
   'chime-note':
     '\u201CThe master clock wakes only to its own chime. Three rods, three notes: first the lowest bell that calls the hour, then the highest that wakes the birds, last the middle that holds the day.\u201D \u2014 E.V.',
   'brass-key': 'A heavy brass key. It looks like it fits the exit door \u2014 once time is moving again.',
+  'pocket-watch': 'The master\u2019s pocket watch, warm in your palm. It stopped at 4:20 \u2014 and just now, it ticked. Once.',
 };
 
 /** A fresh game state. */
@@ -47,6 +48,7 @@ export function newState() {
     chimeDone: false,
     clockRestored: false,
     escaped: false,
+    pocketWatchFound: false, // the secret ending: found before escaping
     // the two sequence puzzles keep their partial progress here
     seasonProgress: [],
     chimeProgress: [],

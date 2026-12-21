@@ -7,7 +7,7 @@ import {
 } from './state.js';
 import { nextHint } from './hints.js';
 import {
-  installGear, keypadDigit, lookAt, lookAtPainting, pressSeasonBook,
+  findPocketWatch, installGear, keypadDigit, lookAt, lookAtPainting, pressSeasonBook,
   safeDialClick, searchRug, strikeChime, submitDrawerCode, tryDoor, windClock,
 } from './puzzles.js';
 import { makeSound } from './sound.js';
@@ -21,7 +21,11 @@ const ITEM_LABELS = {
   'winding-key': 'Winding key',
   'chime-note': 'Chime note',
   'brass-key': 'Brass key',
+  'pocket-watch': 'Pocket watch',
 };
+
+// Notes the journal collects, in the order the story tells them.
+const JOURNAL_ITEMS = ['torn-note', 'journal-page', 'safe-note', 'chime-note', 'pocket-watch'];
 
 const DIAL_NUMBERS = 20; // the safe dial is numbered 0–19
 const DIRECTION_ARROW = { left: '⟲', right: '⟳' };
@@ -91,8 +95,46 @@ export function initGame(state) {
     $('room').classList.toggle('time-restored', state.clockRestored);
     $('door').classList.toggle('frost-gone', state.clockRestored);
     $('door').classList.toggle('unlocked', state.clockRestored && state.inventory.includes('brass-key'));
+    // The second transformation: the portrait warms when time flows again.
+    $('painting').classList.toggle('alive', state.clockRestored);
+    // The secret: the pocket watch leaves the desk once taken.
+    $('pocket-watch').classList.toggle('taken', state.pocketWatchFound);
+    // The payoff: the door itself opens onto the street once you escape.
+    const doorImg = $('door-img');
+    const openSrc = 'art/door-open.jpg';
+    if (state.escaped && !doorImg.src.endsWith(openSrc)) doorImg.src = openSrc;
+    if (!state.escaped && doorImg.src.endsWith(openSrc)) doorImg.src = 'art/door.jpg';
+    $('door').classList.toggle('open', state.escaped);
     if (state.clockRestored) sound.startTicking();
   }
+
+  // ---------- journal / codex ----------
+  function renderJournal() {
+    const ul = $('journal-list');
+    ul.innerHTML = '';
+    const found = JOURNAL_ITEMS.filter((id) => state.inventory.includes(id));
+    if (found.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = 'Nothing yet — search the room. Notes you find are kept here.';
+      ul.appendChild(li);
+      return;
+    }
+    for (const id of found) {
+      const li = document.createElement('li');
+      const title = document.createElement('span');
+      title.className = 'j-title';
+      title.textContent = ITEM_LABELS[id] ?? id;
+      li.appendChild(title);
+      li.appendChild(document.createTextNode(ITEM_TEXTS[id] ?? id));
+      ul.appendChild(li);
+    }
+  }
+  $('journal-btn').addEventListener('click', () => {
+    sound.click();
+    renderJournal();
+    openOverlay('journal-overlay');
+  });
 
   // ---------- overlays ----------
   function openOverlay(id) {
@@ -269,6 +311,9 @@ export function initGame(state) {
     $('wind-btn').querySelector('span:last-child').textContent = state.clockWound ? 'Wound ✓' : 'Wind the key';
     const struck = state.chimeProgress.map((r) => CHIME_LABELS[r]);
     $('chime-progress').textContent = `Chime: ${struck.length ? struck.join('  →  ') : '—'}`;
+    document.querySelectorAll('.chime-rod').forEach((b) => {
+      b.classList.toggle('struck', state.chimeProgress.includes(b.dataset.rod));
+    });
     $('clock-face-wrap').classList.toggle('awake', state.clockRestored);
     $('clock-sub').textContent = state.clockRestored
       ? 'It lives. The pendulum swings, the hands turn — time flows again.'
@@ -307,7 +352,7 @@ export function initGame(state) {
         renderInventory(); renderRoom(); renderClock();
         setTimeout(() => {
           closeOverlay('clock-overlay');
-          toast('The master clock wakes. Pendulum swinging, hands turning — time flows again, and the frost melts from the door.');
+          toast('The master clock wakes. Pendulum swinging, hands turning — time flows again, the frost melts from the door, and the master\u2019s portrait warms, as if he is smiling.');
         }, 2100);
         return;
       } else if (result.done || result.progress.length > 0) {
@@ -334,8 +379,17 @@ export function initGame(state) {
       }
       case 'painting': {
         lookAtPainting(state);
+        $('painting-msg').innerHTML = state.clockRestored
+          ? 'The painted clock still reads <strong>4:20</strong> \u2014 but the portrait has warmed, lamplight on the master\u2019s face, and he looks almost glad to see you.'
+          : 'The painted clock reads <strong>4:20</strong> &mdash; the hour the master left, the night every clock in the house stopped.';
         openOverlay('painting-overlay');
         renderRoom();
+        break;
+      }
+      case 'pocket-watch': {
+        const msg = findPocketWatch(state);
+        toast(msg);
+        renderInventory(); renderRoom();
         break;
       }
       case 'drawer': {
@@ -416,8 +470,15 @@ export function initGame(state) {
 
   // ---------- win / restart ----------
   function showWin() {
+    const trueEnding = state.pocketWatchFound;
+    $('win-title').textContent = trueEnding ? 'The True Hour' : 'You escaped!';
+    $('win-text').textContent = trueEnding
+      ? 'The brass key turns. The door swings open onto a golden street — and behind you, the master clock ticks on, keeping time for a house that has waited years to hear it.'
+      : 'The brass key turns. The door swings open onto the street — and behind you, the master clock ticks on, keeping time for a house that has waited years to hear it.';
+    $('win-secret').hidden = !trueEnding;
+    document.querySelector('.win-panel').classList.toggle('true-ending', trueEnding);
     $('win-stats').textContent =
-      `Escaped in ${formatTime(elapsedSeconds(state))} · ${state.moves} moves · ${state.hintsShown} hint${state.hintsShown === 1 ? '' : 's'} used.`;
+      `Escaped in ${formatTime(elapsedSeconds(state))} · ${state.moves} moves · ${state.hintsShown} hint${state.hintsShown === 1 ? '' : 's'} used${trueEnding ? ' · true ending' : ''}.`;
     openOverlay('win-overlay');
   }
   function restart() {

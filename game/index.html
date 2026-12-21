@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Clockmaker's Study — Escape Room</title>
+<title>The Clockmaker&rsquo;s Study — Escape Room</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="room.css">
 </head>
@@ -18,14 +18,14 @@
     </div>
   </header>
 
-  <!-- The room: one frame, DOM/CSS scene -->
+  <!-- The room: one frame, DOM scene over a painted backdrop -->
   <main id="room" aria-label="The clockmaker's study">
     <div id="wall"></div>
-    <div id="floor"></div>
     <div id="moonlight"></div>
     <div id="warm-glow"></div>
     <div id="dust">
       <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i></i><i></i>
     </div>
 
     <!-- Window: moonlight, cold and blue -->
@@ -49,35 +49,39 @@
       <span class="label">Wall clock</span>
     </button>
 
+    <!-- Three little clocks, all stopped at 4:20 -->
+    <button id="tiny-clocks" class="hotspot" data-object="tiny-clocks" aria-label="Little wall clocks">
+      <span class="mini-clock"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><line x1="20" y1="20" x2="26" y2="25"/><line x1="20" y1="20" x2="29" y2="27"/></svg></span>
+      <span class="mini-clock"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><line x1="20" y1="20" x2="26" y2="25"/><line x1="20" y1="20" x2="29" y2="27"/></svg></span>
+      <span class="mini-clock"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><line x1="20" y1="20" x2="26" y2="25"/><line x1="20" y1="20" x2="29" y2="27"/></svg></span>
+      <span class="label">Little clocks</span>
+    </button>
+
     <!-- Painting: the clue hides in plain sight — its painted clock reads 4:20 -->
     <button id="painting" class="hotspot" data-object="painting" aria-label="Painting of the master">
-      <svg viewBox="0 0 200 150" aria-hidden="true">
-        <rect x="0" y="0" width="200" height="150" class="painting-sky"/>
-        <rect x="0" y="105" width="200" height="45" class="painting-ground"/>
-        <circle cx="100" cy="62" r="34" class="painting-clock-face"/>
-        <circle cx="100" cy="62" r="30" class="painting-clock-rim"/>
-        <line x1="100" y1="62" x2="112" y2="72" class="painting-hand hour"/>
-        <line x1="100" y1="62" x2="122" y2="75" class="painting-hand minute"/>
-        <circle cx="100" cy="62" r="3" class="painting-pin"/>
-        <path d="M42 128 Q54 100 66 128 Z" class="painting-figure"/>
-        <circle cx="54" cy="96" r="7" class="painting-figure"/>
-        <rect x="28" y="124" width="72" height="6" class="painting-desk"/>
-        <text x="100" y="140" class="painting-caption">The master, at his desk</text>
-      </svg>
+      <img src="art/painting.jpg" alt="Oil painting of the master clockmaker at his desk">
       <span class="label">Painting</span>
     </button>
 
     <!-- Bookshelf: four season books, one hidden compartment -->
     <button id="bookshelf" class="hotspot" data-object="bookshelf" aria-label="Bookshelf">
-      <span class="shelf-row"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-      <span class="shelf-row"><i></i><i></i><i></i><i></i><i></i></span>
-      <span class="shelf-row shelf-secret"><i></i><i></i><i></i><i></i></span>
+      <img src="art/bookshelf.jpg" alt="Old bookshelf full of worn leather books">
       <span class="label">Bookshelf</span>
     </button>
 
     <!-- Desk with the locked drawer and a candle -->
     <div id="desk" class="hotspot" data-object="desk" role="button" tabindex="0" aria-label="Desk">
       <div id="desk-top"></div>
+      <button id="teacup" class="hotspot" data-object="teacup" aria-label="Teacup">
+        <span class="cup"></span>
+      </button>
+      <button id="letters" class="hotspot" data-object="letters" aria-label="Stack of letters">
+        <span class="letter-stack"></span>
+      </button>
+      <button id="pocket-watch" class="hotspot" data-object="pocket-watch" aria-label="Pocket watch">
+        <span class="watch-face"></span>
+        <span class="watch-chain"></span>
+      </button>
       <button id="candle" class="hotspot" data-object="candle" aria-label="Candle">
         <span id="candle-flame"></span>
         <span id="candle-glow"></span>
@@ -92,7 +96,7 @@
 
     <!-- Rug: hides the torn note -->
     <button id="rug" class="hotspot" data-object="rug" aria-label="Rug">
-      <span class="rug-pattern"></span>
+      <img src="art/rug.jpg" alt="Ornate deep-red Persian rug">
       <span class="label">Rug</span>
     </button>
 
@@ -104,24 +108,13 @@
 
     <!-- The master clock: the room's anchor, and its final puzzle -->
     <button id="grandfather-clock" class="hotspot" data-object="grandfather-clock" aria-label="Master clock">
-      <svg viewBox="0 0 120 280" aria-hidden="true">
-        <rect x="18" y="6" width="84" height="268" rx="6" class="gf-case"/>
-        <circle cx="60" cy="52" r="34" class="gf-face"/>
-        <circle cx="60" cy="52" r="30" class="gf-rim"/>
-        <line x1="60" y1="52" x2="68" y2="62" class="gf-hand hour"/>
-        <line x1="60" y1="52" x2="78" y2="64" class="gf-hand minute"/>
-        <circle cx="60" cy="52" r="3" class="gf-pin"/>
-        <rect x="34" y="104" width="52" height="120" rx="4" class="gf-waist"/>
-        <line id="gf-pendulum" x1="60" y1="112" x2="60" y2="196" class="gf-pendulum"/>
-        <circle id="gf-bob" cx="60" cy="202" r="13" class="gf-bob"/>
-        <circle cx="60" cy="112" r="4" class="gf-pin"/>
-        <rect x="26" y="232" width="68" height="34" rx="4" class="gf-base"/>
-      </svg>
+      <img src="art/grandfather-clock.jpg" alt="Tall ornate grandfather clock, stopped at 4:20">
       <span class="label">Master clock</span>
     </button>
 
     <!-- Exit door, rimmed with frost until time flows -->
     <button id="door" class="hotspot" data-object="door" aria-label="Exit door">
+      <img id="door-img" src="art/door.jpg" alt="Dark wooden door rimmed with frost">
       <span id="door-frost"></span>
       <span id="door-knob"></span>
       <span class="label">Exit door</span>
@@ -134,6 +127,7 @@
   <footer id="inventory-bar">
     <span id="inventory-title">Inventory</span>
     <ul id="inventory"></ul>
+    <button id="journal-btn" title="Read every note you have found">Journal</button>
     <button id="hint-btn" hidden>Hint</button>
     <button id="restart-btn">Restart</button>
   </footer>
@@ -147,9 +141,21 @@
       it died. The door is sealed by stopped time itself.</p>
       <p class="story-text">Wake the master clock &mdash; gear, winding key, and its own chime &mdash;
       and time will flow again. Then, and only then, will the door open.</p>
-      <p class="panel-sub">Click to search the room. Your inventory grows below. If you stall, a hint will appear.</p>
+      <p class="panel-sub">Click to search the room. Your inventory grows below, and your Journal keeps every note you find. If you stall, a hint will appear.</p>
       <div class="panel-actions">
         <button id="intro-begin">Step inside</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Journal / codex overlay -->
+  <div id="journal-overlay" class="overlay" hidden>
+    <div class="panel" role="dialog" aria-label="The master's journal">
+      <h2>The Master&rsquo;s Journal</h2>
+      <p class="panel-sub">Every note you have found, kept in one place.</p>
+      <ul id="journal-list"></ul>
+      <div class="panel-actions">
+        <button class="close-overlay" data-close="journal-overlay">Close</button>
       </div>
     </div>
   </div>
@@ -194,18 +200,7 @@
     <div class="panel" role="dialog" aria-label="Painting close-up">
       <h2>The Master&rsquo;s Portrait</h2>
       <p class="panel-sub">Oil on canvas. The clock on the wall behind him&hellip;</p>
-      <svg viewBox="0 0 200 150" class="painting-big" aria-hidden="true">
-        <rect x="0" y="0" width="200" height="150" class="painting-sky"/>
-        <rect x="0" y="105" width="200" height="45" class="painting-ground"/>
-        <circle cx="100" cy="62" r="34" class="painting-clock-face"/>
-        <circle cx="100" cy="62" r="30" class="painting-clock-rim"/>
-        <line x1="100" y1="62" x2="112" y2="72" class="painting-hand hour"/>
-        <line x1="100" y1="62" x2="122" y2="75" class="painting-hand minute"/>
-        <circle cx="100" cy="62" r="3" class="painting-pin"/>
-        <path d="M42 128 Q54 100 66 128 Z" class="painting-figure"/>
-        <circle cx="54" cy="96" r="7" class="painting-figure"/>
-        <rect x="28" y="124" width="72" height="6" class="painting-desk"/>
-      </svg>
+      <img src="art/painting.jpg" class="painting-big" alt="The master at his desk; the wall clock behind him reads 4:20">
       <p id="painting-msg" class="panel-msg">The painted clock reads <strong>4:20</strong> &mdash; the hour the master left, the night every clock in the house stopped.</p>
       <div class="panel-actions">
         <button class="close-overlay" data-close="painting-overlay">Close</button>
@@ -215,7 +210,7 @@
 
   <!-- Bookshelf overlay: the season books -->
   <div id="bookshelf-overlay" class="overlay" hidden>
-    <div class="panel" role="dialog" aria-label="Bookshelf">
+    <div class="panel bookshelf-panel" role="dialog" aria-label="Bookshelf">
       <h2>The Bookshelf</h2>
       <p id="bookshelf-sub" class="panel-sub">Four books, four seasons &mdash; and one of them is keeping a secret.</p>
       <div id="season-books">
@@ -242,15 +237,15 @@
       <h2>The Master Clock</h2>
       <p id="clock-sub" class="panel-sub">Stopped at 4:20. Its pendulum hangs still, and one gear is missing.</p>
       <div id="clock-face-wrap">
-        <svg viewBox="0 0 200 200" class="clock-big" aria-hidden="true">
-          <circle cx="100" cy="100" r="92" class="gf-face"/>
-          <circle cx="100" cy="100" r="84" class="gf-rim"/>
-          <g id="clock-hands">
-            <line x1="100" y1="100" x2="116" y2="118" class="gf-hand hour"/>
-            <line x1="100" y1="100" x2="136" y2="124" class="gf-hand minute"/>
-          </g>
-          <circle cx="100" cy="100" r="6" class="gf-pin"/>
-        </svg>
+        <div class="clock-big">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <g id="clock-hands">
+              <line x1="100" y1="100" x2="116" y2="118" class="gf-hand hour"/>
+              <line x1="100" y1="100" x2="136" y2="124" class="gf-hand minute"/>
+            </g>
+            <circle cx="100" cy="100" r="6" class="gf-pin"/>
+          </svg>
+        </div>
         <div id="clock-pendulum"><span id="clock-bob"></span></div>
       </div>
       <div id="clock-steps">
@@ -272,11 +267,13 @@
   </div>
 
   <!-- Win overlay -->
-  <div id="win-overlay" class="overlay" hidden>
+  <div id="win-overlay" class="overlay win-overlay" hidden>
     <div class="panel win-panel" role="dialog" aria-label="You escaped">
-      <h2>You escaped!</h2>
-      <p>The brass key turns. The door swings open onto the street &mdash; and behind you, the master
+      <div class="win-doorway"><img src="art/door-open.jpg" alt="The door stands open onto a golden street"></div>
+      <h2 id="win-title">You escaped!</h2>
+      <p id="win-text">The brass key turns. The door swings open onto the street &mdash; and behind you, the master
       clock ticks on, keeping time for a house that has waited years to hear it.</p>
+      <p id="win-secret" hidden>&ldquo;Thank you for winding my clock,&rdquo; the pocket watch seems to say, ticking twice in your palm. &ldquo;Time was only ever waiting for someone to notice it.&rdquo; &mdash; E.V.</p>
       <p id="win-stats"></p>
       <div class="panel-actions">
         <button id="play-again-btn">Play again</button>

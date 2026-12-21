@@ -79,9 +79,10 @@ export function makeSound(isMuted) {
       tone(523.25, 900, 'sine', 0.1, 1.65);
       tone(659.25, 1400, 'sine', 0.1, 1.8);
     },
-    /** The escape: a short rising arpeggio. */
+    /** The escape: a short rising arpeggio, then a soft music-box echo. */
     win() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 320, 'sine', 0.12, i * 0.14));
+      [1318.5, 1567.98, 2093, 2637].forEach((f, i) => tone(f, 700, 'sine', 0.05, 0.7 + i * 0.28));
     },
     /** Start the room's ambient bed: a low drone plus a faint tick-tock once time flows. */
     startAmbient() {

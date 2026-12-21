@@ -190,21 +190,36 @@ export function strikeChime(state, rod) {
   };
 }
 
-/** Clicking the exit door. Returns { escaped, message }. */
+/** Clicking the exit door. Returns { escaped, trueEnding, message }. */
 export function tryDoor(state) {
-  if (state.escaped) return { escaped: true, message: 'You already escaped.' };
+  if (state.escaped) return { escaped: true, trueEnding: state.pocketWatchFound, message: 'You already escaped.' };
   if (!state.clockRestored) {
     return {
-      escaped: false,
+      escaped: false, trueEnding: false,
       message: 'Sealed. The keyhole is cold as ice \u2014 no key turns while time stands still. Wake the master clock first.',
     };
   }
   if (!state.inventory.includes('brass-key')) {
-    return { escaped: false, message: 'The frost is gone, but the lock still wants its brass key. The wall safe keeps it.' };
+    return { escaped: false, trueEnding: false, message: 'The frost is gone, but the lock still wants its brass key. The wall safe keeps it.' };
   }
   state.escaped = true;
   markProgress(state);
-  return { escaped: true, message: 'The brass key turns. The door swings open onto the street \u2014 and time moves again.' };
+  return {
+    escaped: true,
+    trueEnding: state.pocketWatchFound,
+    message: state.pocketWatchFound
+      ? 'The brass key turns \u2014 and the pocket watch in your pocket ticks twice, as if saying goodbye.'
+      : 'The brass key turns. The door swings open onto the street \u2014 and time moves again.',
+  };
+}
+
+/** Finding the master's pocket watch, tucked on the desk. The secret ending. */
+export function findPocketWatch(state) {
+  if (state.pocketWatchFound) return 'The pocket watch is already in your pocket. It ticks, softly, against your palm.';
+  state.pocketWatchFound = true;
+  addItem(state, 'pocket-watch');
+  markProgress(state);
+  return 'Tucked behind the candle, the master\u2019s pocket watch \u2014 brass, warm, and ticking once, as if it had only been waiting for someone to pick it up.';
 }
 
 /** Flavour text for objects that are not part of the chain. */
@@ -216,6 +231,14 @@ export function lookAt(state, object) {
         : 'The wall clock reads 10:10. It has read 10:10 for years \u2014 the master never wound it again.';
     case 'desk':
       return 'A clockmaker\u2019s desk: gears, tweezers, a half-finished movement. The drawer is locked.';
+    case 'teacup':
+      return 'A teacup, cold for years. The tea inside never got drunk \u2014 the master left in the middle of a sip.';
+    case 'letters':
+      return 'A stack of unsent letters, all addressed to the same person, all beginning \u201CMy dear\u2014\u201D and none of them finished.';
+    case 'tiny-clocks':
+      return 'Three little wall clocks, each stopped at 4:20. Whatever stopped time, it stopped all of it at once.';
+    case 'pocket-watch':
+      return 'The master\u2019s pocket watch. It ticks in your palm \u2014 the only thing in this room that kept time.';
     case 'candle':
       return 'The candle gutters. Its flame leans toward the grandfather clock, as if listening.';
     case 'window':
