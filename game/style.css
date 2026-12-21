@@ -1,0 +1,424 @@
+/* The Clockmaker's Study — all visuals are CSS gradients, shapes and inline SVG.
+   No external assets, no network requests. */
+
+* { box-sizing: border-box; }
+
+:root {
+  --wall: #3a2f28;
+  --wall-dark: #2b211b;
+  --floor: #4a3423;
+  --floor-light: #5d4128;
+  --wood: #6b4423;
+  --wood-dark: #4e3018;
+  --brass: #c9a227;
+  --brass-light: #e8c85a;
+  --paper: #f3e9c8;
+  --ink: #241a12;
+  --accent: #d8b45a;
+  --danger: #c0392b;
+  --ok: #2e7d32;
+}
+
+html, body { margin: 0; padding: 0; height: 100%; }
+
+body {
+  background: #17100b;
+  color: var(--paper);
+  font-family: Georgia, 'Times New Roman', serif;
+  display: flex;
+  justify-content: center;
+}
+
+#app {
+  width: min(1280px, 100vw);
+  height: 100vh;
+  max-height: 800px;
+  display: flex;
+  flex-direction: column;
+  background: #1d130c;
+}
+
+/* ---------- top bar ---------- */
+#topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 18px;
+  background: linear-gradient(#2c1f14, #221609);
+  border-bottom: 2px solid var(--brass);
+}
+#topbar h1 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: var(--accent);
+  font-weight: normal;
+}
+#clock-readout { font-size: 16px; color: #d9c9a3; }
+
+/* ---------- the room ---------- */
+#room {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: var(--wall);
+}
+#wall {
+  position: absolute; inset: 0 0 22% 0;
+  background:
+    linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,0)),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.015) 0 60px, transparent 60px 120px),
+    linear-gradient(#43342a, var(--wall-dark));
+}
+#floor {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 22%;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 3px, transparent 3px 90px),
+    linear-gradient(var(--floor-light), var(--floor));
+}
+
+.hotspot {
+  position: absolute;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color .15s, filter .15s, transform .15s;
+}
+.hotspot:hover, .hotspot:focus-visible {
+  border-color: var(--brass-light);
+  filter: brightness(1.18);
+  outline: none;
+  z-index: 5;
+}
+.hotspot .label {
+  position: absolute;
+  left: 50%;
+  bottom: -20px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: #e8d9b0;
+  background: rgba(0,0,0,.55);
+  padding: 1px 7px;
+  border-radius: 8px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .15s;
+  pointer-events: none;
+}
+.hotspot:hover .label, .hotspot:focus-visible .label { opacity: 1; }
+
+/* Wall clock — decorative, reads 10:10 */
+#wall-clock { top: 4%; left: 44%; width: 110px; height: 110px; }
+#wall-clock svg { width: 100%; height: 100%; display: block; }
+.clock-face { fill: #f5ecd2; stroke: #8a6d2f; stroke-width: 3; }
+.clock-rim { fill: none; stroke: #5c4517; stroke-width: 2; }
+.hand { stroke: #241a12; stroke-width: 4; stroke-linecap: round; }
+.clock-pin { fill: #8a6d2f; }
+
+/* Painting — the clue: its clock reads 4:20 */
+#painting {
+  top: 8%; left: 6%;
+  width: 220px; height: 168px;
+  background: linear-gradient(#7a5a1e, #5c4517);
+  padding: 8px;
+  border-radius: 3px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.5);
+}
+#painting svg { width: 100%; height: 100%; display: block; }
+.painting-sky { fill: #2e4a6b; }
+.painting-ground { fill: #3d2c17; }
+.painting-clock-face { fill: #f5ecd2; stroke: #8a6d2f; stroke-width: 2; }
+.painting-clock-rim { fill: none; stroke: #5c4517; stroke-width: 1.5; }
+.painting-hand { stroke: #241a12; stroke-linecap: round; }
+.painting-hand.hour { stroke-width: 4; }
+.painting-hand.minute { stroke-width: 3; }
+.painting-pin { fill: #8a6d2f; }
+.painting-caption { fill: #e8d9b0; font-size: 9px; font-family: Georgia, serif; text-anchor: middle; }
+.painting-big { width: 100%; max-width: 420px; display: block; margin: 0 auto; border: 8px solid #5c4517; }
+
+/* Bookshelf */
+#bookshelf {
+  top: 6%; right: 5%;
+  width: 200px; height: 250px;
+  background: linear-gradient(var(--wood), var(--wood-dark));
+  border: 4px solid #3a2410;
+  border-radius: 3px;
+  display: flex; flex-direction: column; justify-content: space-evenly;
+  padding: 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.5);
+}
+.shelf-row {
+  display: flex; align-items: flex-end; gap: 3px; height: 56px;
+  border-bottom: 5px solid #3a2410; padding: 0 2px;
+}
+.shelf-row i { display: block; flex: 1; border-radius: 2px 2px 0 0; }
+.shelf-row i:nth-child(odd) { height: 46px; background: linear-gradient(#7d2e2e, #5c1f1f); }
+.shelf-row i:nth-child(even) { height: 52px; background: linear-gradient(#2e5d3a, #1f4028); }
+.shelf-row i:nth-child(3n) { height: 40px; background: linear-gradient(#2e4a6b, #1f3247); }
+
+/* Desk + drawer */
+#desk {
+  left: 32%; bottom: 20%;
+  width: 380px; height: 150px;
+  border: none; cursor: default;
+}
+#desk-top {
+  position: absolute; top: 0; left: 0; right: 0; height: 26px;
+  background: linear-gradient(#8a5a2e, var(--wood));
+  border-radius: 4px;
+  box-shadow: 0 6px 12px rgba(0,0,0,.5);
+}
+#drawer {
+  position: absolute; top: 26px; left: 18px;
+  width: 150px; height: 74px;
+  background: linear-gradient(#7a4e26, #5c3a1a);
+  border: 2px solid #3a2410;
+  border-radius: 0 0 4px 4px;
+  cursor: pointer;
+}
+#drawer-handle {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  width: 56px; height: 10px; border-radius: 5px;
+  background: linear-gradient(var(--brass-light), var(--brass));
+}
+#drawer-lock { position: absolute; top: 32px; left: 50%; transform: translateX(-50%); font-size: 20px; }
+#drawer.open { background: linear-gradient(#8a5a2e, #6b4423); }
+#drawer.open #drawer-lock { display: none; }
+#drawer.open::after {
+  content: "open";
+  position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+  font-size: 11px; color: #e8d9b0; font-style: italic;
+}
+#desk-legs { position: absolute; top: 26px; left: 0; right: 0; bottom: 0; }
+#desk-legs span {
+  position: absolute; top: 0; bottom: 0; width: 20px;
+  background: linear-gradient(var(--wood-dark), #33200f);
+}
+#desk-legs span:first-child { left: 0; }
+#desk-legs span:last-child { right: 0; }
+
+/* Rug — hides the torn note */
+#rug {
+  left: 30%; bottom: 2%;
+  width: 460px; height: 90px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 24px, transparent 24px 48px),
+    linear-gradient(#6e1f1f, #4a1414);
+  border: 3px solid #2e0d0d;
+  border-radius: 4px;
+}
+.rug-pattern {
+  position: absolute; inset: 12px;
+  border: 2px solid rgba(216,180,90,.7);
+  border-radius: 3px;
+}
+#rug.lifted { transform: translateY(-6px) rotate(-1deg); filter: brightness(1.25); }
+
+/* Wall safe */
+#safe {
+  top: 34%; left: 8%;
+  width: 130px; height: 130px;
+  background: linear-gradient(#3c3c3c, #232323);
+  border: 4px solid #111;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.55);
+}
+#safe-door { position: absolute; inset: 12px; border: 2px solid #555; border-radius: 4px; background: linear-gradient(#4a4a4a, #2c2c2c); }
+#safe-dial {
+  position: absolute; top: 50%; left: 50%; width: 44px; height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e8c85a, #8a6d2f);
+  border: 2px solid #111;
+}
+#safe.open #safe-door { background: linear-gradient(#1a1a1a, #000); }
+#safe.open #safe-dial { opacity: .25; }
+
+/* Exit door */
+#door {
+  top: 16%; right: 26%;
+  width: 150px; height: 330px;
+  background: linear-gradient(#5c3a1a, #3d2712);
+  border: 5px solid #2a1a0b;
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 4px 16px rgba(0,0,0,.55);
+}
+#door::before {
+  content: "";
+  position: absolute; inset: 14px;
+  border: 2px solid rgba(0,0,0,.35);
+  border-radius: 3px;
+}
+#door-knob {
+  position: absolute; top: 55%; right: 12px; width: 22px; height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e8c85a, #8a6d2f);
+  border: 1px solid #111;
+}
+#door.unlocked { filter: brightness(1.3); border-color: var(--brass-light); }
+
+/* Toast message */
+#toast {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  max-width: 80%;
+  background: rgba(0,0,0,.78);
+  color: #f3e9c8;
+  padding: 8px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--brass);
+  font-size: 15px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity .25s;
+  pointer-events: none;
+  z-index: 20;
+}
+#toast.show { opacity: 1; }
+
+/* ---------- inventory bar ---------- */
+#inventory-bar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px;
+  background: linear-gradient(#221609, #1a1106);
+  border-top: 2px solid var(--brass);
+  min-height: 56px;
+}
+#inventory-title { font-size: 14px; color: var(--accent); letter-spacing: 1px; white-space: nowrap; }
+#inventory {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; gap: 8px; flex: 1; flex-wrap: wrap;
+}
+#inventory li {
+  background: #3a2c17;
+  border: 1px solid var(--brass);
+  border-radius: 14px;
+  padding: 4px 12px;
+  font-size: 14px;
+  color: #f3e9c8;
+  cursor: pointer;
+}
+#inventory li.selected { background: var(--brass); color: var(--ink); font-weight: bold; }
+#inventory li.empty { border-style: dashed; opacity: .6; cursor: default; }
+#hint-btn, #restart-btn, .panel-actions button {
+  font-family: Georgia, serif;
+  background: linear-gradient(var(--brass-light), var(--brass));
+  color: var(--ink);
+  border: 1px solid #8a6d2f;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+#hint-btn { animation: pulse 1.6s infinite; }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232,200,90,.6); }
+  50% { box-shadow: 0 0 0 8px rgba(232,200,90,0); }
+}
+#restart-btn { background: linear-gradient(#5a4632, #3a2c17); color: #e8d9b0; }
+button:hover { filter: brightness(1.12); }
+
+/* ---------- overlays ---------- */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.72);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 50;
+}
+.overlay[hidden] { display: none; }
+.panel {
+  background: linear-gradient(#2e2114, #221609);
+  border: 2px solid var(--brass);
+  border-radius: 10px;
+  padding: 22px 26px;
+  width: min(520px, 92vw);
+  color: var(--paper);
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0,0,0,.7);
+}
+.panel h2 { margin: 0 0 4px; color: var(--accent); font-weight: normal; letter-spacing: 1px; }
+.panel-sub { margin: 0 0 14px; color: #cbbd97; font-size: 14px; font-style: italic; }
+.panel-actions { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.panel-actions button { background: linear-gradient(var(--brass-light), var(--brass)); }
+.panel-msg { min-height: 20px; margin: 12px 0 0; font-size: 15px; }
+.panel-msg.error { color: #ff8a7a; }
+.panel-msg.ok { color: #9fd6a4; }
+
+/* Keypad */
+#keypad-display {
+  font-size: 28px; letter-spacing: 12px;
+  background: #111; color: #9fd6a4;
+  border: 1px solid #444; border-radius: 6px;
+  padding: 8px 0; margin-bottom: 14px;
+  font-family: 'Courier New', monospace;
+}
+#keypad-display.wrong { color: #ff8a7a; animation: shake .3s; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+#keypad-grid {
+  display: grid; grid-template-columns: repeat(3, 64px);
+  gap: 8px; justify-content: center;
+}
+#keypad-grid button {
+  font-family: Georgia, serif; font-size: 20px;
+  padding: 12px 0;
+  background: linear-gradient(#4a3823, #332410);
+  color: var(--paper);
+  border: 1px solid var(--brass);
+  border-radius: 6px; cursor: pointer;
+}
+
+/* Safe dial */
+#safe-dial-face {
+  position: relative;
+  width: 240px; height: 240px; margin: 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #555, #222 70%);
+  border: 4px solid var(--brass);
+}
+#safe-pointer {
+  position: absolute; left: 50%; top: 8px;
+  width: 6px; height: 92px;
+  transform-origin: 50% 112px;
+  background: linear-gradient(var(--brass-light), var(--brass));
+  border-radius: 3px;
+  transition: transform .45s ease;
+}
+#safe-centre {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 84px; height: 84px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e8c85a, #8a6d2f);
+  border: 2px solid #111;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px; color: var(--ink); font-weight: bold;
+}
+.safe-num {
+  position: absolute;
+  width: 30px; height: 30px;
+  transform: translate(-50%, -50%);
+  background: none; border: none; border-radius: 50%;
+  color: #e8d9b0; font-family: Georgia, serif; font-size: 14px;
+  cursor: pointer;
+}
+.safe-num:hover { background: rgba(232,200,90,.35); color: #fff; }
+#safe-sequence { font-size: 17px; margin: 14px 0 0; letter-spacing: 1px; }
+
+/* Win panel */
+.win-panel { border-color: #9fd6a4; }
+.win-panel h2 { color: #9fd6a4; font-size: 30px; }
+#win-stats { font-size: 16px; color: #d9c9a3; }
+
+@media (max-width: 700px) {
+  #painting { width: 150px; height: 120px; }
+  #bookshelf { width: 140px; height: 190px; }
+  #desk { left: 20%; width: 300px; }
+  #rug { width: 320px; }
+  #door { width: 110px; height: 260px; right: 22%; }
+  #wall-clock { width: 80px; height: 80px; }
+  #topbar h1 { font-size: 17px; }
+}

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Clockmaker's Study — Escape Room</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <h1>The Clockmaker&rsquo;s Study</h1>
+    <div id="clock-readout"><span id="timer">00:00</span> &middot; <span id="moves">0 moves</span></div>
+  </header>
+
+  <!-- The room: one frame, DOM/CSS scene -->
+  <main id="room" aria-label="The clockmaker's study">
+    <div id="wall"></div>
+    <div id="floor"></div>
+
+    <!-- Wall clock (decorative; it reads 10:10 and never helps) -->
+    <button id="wall-clock" class="hotspot" data-object="wall-clock" aria-label="Wall clock">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" class="clock-face"/>
+        <circle cx="50" cy="50" r="42" class="clock-rim"/>
+        <line x1="50" y1="50" x2="30" y2="36" class="hand hour-hand"/>
+        <line x1="50" y1="50" x2="69" y2="39" class="hand minute-hand"/>
+        <circle cx="50" cy="50" r="3" class="clock-pin"/>
+      </svg>
+      <span class="label">Wall clock</span>
+    </button>
+
+    <!-- Painting: the clue hides in plain sight — its painted clock reads 4:20 -->
+    <button id="painting" class="hotspot" data-object="painting" aria-label="Painting of the master">
+      <svg viewBox="0 0 200 150" aria-hidden="true">
+        <rect x="0" y="0" width="200" height="150" class="painting-sky"/>
+        <rect x="0" y="105" width="200" height="45" class="painting-ground"/>
+        <circle cx="100" cy="62" r="34" class="painting-clock-face"/>
+        <circle cx="100" cy="62" r="30" class="painting-clock-rim"/>
+        <line x1="100" y1="62" x2="112" y2="72" class="painting-hand hour"/>
+        <line x1="100" y1="62" x2="122" y2="75" class="painting-hand minute"/>
+        <circle cx="100" cy="62" r="3" class="painting-pin"/>
+        <text x="100" y="140" class="painting-caption">The master, at his desk</text>
+      </svg>
+      <span class="label">Painting</span>
+    </button>
+
+    <!-- Bookshelf -->
+    <button id="bookshelf" class="hotspot" data-object="bookshelf" aria-label="Bookshelf">
+      <span class="shelf-row"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="shelf-row"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="shelf-row"><i></i><i></i><i></i><i></i></span>
+      <span class="label">Bookshelf</span>
+    </button>
+
+    <!-- Desk with the locked drawer -->
+    <div id="desk" class="hotspot" data-object="desk" role="button" tabindex="0" aria-label="Desk">
+      <div id="desk-top"></div>
+      <button id="drawer" class="hotspot" data-object="drawer" aria-label="Desk drawer">
+        <span id="drawer-handle"></span>
+        <span id="drawer-lock" title="Locked">&#128275;</span>
+        <span class="label">Drawer</span>
+      </button>
+      <div id="desk-legs"><span></span><span></span></div>
+    </div>
+
+    <!-- Rug: hides the torn note -->
+    <button id="rug" class="hotspot" data-object="rug" aria-label="Rug">
+      <span class="rug-pattern"></span>
+      <span class="label">Rug</span>
+    </button>
+
+    <!-- Wall safe -->
+    <button id="safe" class="hotspot" data-object="safe" aria-label="Wall safe">
+      <span id="safe-door"><span id="safe-dial"></span></span>
+      <span class="label">Wall safe</span>
+    </button>
+
+    <!-- Exit door -->
+    <button id="door" class="hotspot" data-object="door" aria-label="Exit door">
+      <span id="door-knob"></span>
+      <span class="label">Exit door</span>
+    </button>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <!-- Inventory bar -->
+  <footer id="inventory-bar">
+    <span id="inventory-title">Inventory</span>
+    <ul id="inventory"></ul>
+    <button id="hint-btn" hidden>Hint</button>
+    <button id="restart-btn">Restart</button>
+  </footer>
+
+  <!-- Keypad overlay (desk drawer) -->
+  <div id="keypad-overlay" class="overlay" hidden>
+    <div class="panel" role="dialog" aria-label="Drawer keypad">
+      <h2>Desk Drawer</h2>
+      <p class="panel-sub">A brass keypad. Three digits.</p>
+      <div id="keypad-display" aria-live="polite">_ _ _</div>
+      <div id="keypad-grid"></div>
+      <div class="panel-actions">
+        <button id="keypad-clear">Clear</button>
+        <button id="keypad-enter">Enter</button>
+        <button class="close-overlay" data-close="keypad-overlay">Close</button>
+      </div>
+      <p id="keypad-msg" class="panel-msg"></p>
+    </div>
+  </div>
+
+  <!-- Safe dial overlay -->
+  <div id="safe-overlay" class="overlay" hidden>
+    <div class="panel" role="dialog" aria-label="Wall safe dial">
+      <h2>Wall Safe</h2>
+      <p class="panel-sub">Turn the dial, one number at a time. The note said: 12 left, 7 right, 3 left.</p>
+      <div id="safe-dial-face">
+        <div id="safe-pointer"></div>
+        <div id="safe-numbers"></div>
+        <div id="safe-centre">0</div>
+      </div>
+      <p id="safe-sequence" aria-live="polite">Sequence: &mdash;</p>
+      <div class="panel-actions">
+        <button id="safe-reset">Reset</button>
+        <button class="close-overlay" data-close="safe-overlay">Close</button>
+      </div>
+      <p id="safe-msg" class="panel-msg"></p>
+    </div>
+  </div>
+
+  <!-- Painting close-up overlay -->
+  <div id="painting-overlay" class="overlay" hidden>
+    <div class="panel" role="dialog" aria-label="Painting close-up">
+      <h2>The Master&rsquo;s Portrait</h2>
+      <p class="panel-sub">Oil on canvas. The clock on the wall behind him&hellip;</p>
+      <svg viewBox="0 0 200 150" class="painting-big" aria-hidden="true">
+        <rect x="0" y="0" width="200" height="150" class="painting-sky"/>
+        <rect x="0" y="105" width="200" height="45" class="painting-ground"/>
+        <circle cx="100" cy="62" r="34" class="painting-clock-face"/>
+        <circle cx="100" cy="62" r="30" class="painting-clock-rim"/>
+        <line x1="100" y1="62" x2="112" y2="72" class="painting-hand hour"/>
+        <line x1="100" y1="62" x2="122" y2="75" class="painting-hand minute"/>
+        <circle cx="100" cy="62" r="3" class="painting-pin"/>
+      </svg>
+      <p id="painting-msg" class="panel-msg">The painted clock reads <strong>4:20</strong> &mdash; the hour the master left.</p>
+      <div class="panel-actions">
+        <button class="close-overlay" data-close="painting-overlay">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Win overlay -->
+  <div id="win-overlay" class="overlay" hidden>
+    <div class="panel win-panel" role="dialog" aria-label="You escaped">
+      <h2>You escaped!</h2>
+      <p>The brass key turns. The door swings open onto the street, and the study &mdash; its clocks, its
+      secrets, its 4:20 &mdash; is behind you.</p>
+      <p id="win-stats"></p>
+      <div class="panel-actions">
+        <button id="play-again-btn">Play again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
