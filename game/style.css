@@ -60,7 +60,7 @@ body {
 }
 #topbar-right { display: flex; align-items: center; gap: 10px; }
 #clock-readout { font-size: 16px; color: #d9c9a3; }
-#story-btn, #sound-btn, #journal-btn {
+#story-btn, #sound-btn, #narrate-btn, #journal-btn {
   font-family: Georgia, serif;
   background: none;
   border: 1px solid var(--brass);
@@ -70,7 +70,8 @@ body {
   font-size: 13px;
   cursor: pointer;
 }
-#story-btn:hover, #sound-btn:hover, #journal-btn:hover { background: rgba(201,162,39,.18); }
+#story-btn:hover, #sound-btn:hover, #narrate-btn:hover, #journal-btn:hover { background: rgba(201,162,39,.18); }
+#narrate-btn.on { background: rgba(201,162,39,.35); color: #ffe9a8; }
 
 /* ---------- the room frame ---------- */
 #room {

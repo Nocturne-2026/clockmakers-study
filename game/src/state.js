@@ -59,6 +59,7 @@ export function newState() {
     hintsShown: 0,
     selectedItem: null,
     muted: false,
+    narrated: false, // Starfield edition: spoken narration via speechSynthesis
   };
 }
 

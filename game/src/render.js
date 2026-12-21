@@ -11,6 +11,7 @@ import {
   safeDialClick, searchRug, strikeChime, submitDrawerCode, tryDoor, windClock,
 } from './puzzles.js';
 import { makeSound } from './sound.js';
+import { makeNarrator } from './narrate.js';
 import { applyShotParam } from './shots.js';
 
 const ITEM_LABELS = {
@@ -35,6 +36,10 @@ const CHIME_LABELS = { low: 'Low', mid: 'Middle', high: 'High' };
 /** Wire the whole game up. `state` comes from state.js's newState(). */
 export function initGame(state) {
   const sound = makeSound(() => state.muted);
+  const narrator = makeNarrator(() => state.narrated);
+  // Lines the narrator reads at the story beats (Starfield edition).
+  const INTRO_NARRATION = 'Elias Vane, master clockmaker, vanished on the night his great clock stopped at 4:20 — and time in this study stopped with it. Every clock reads the hour it died. The door is sealed by stopped time itself. Wake the master clock — gear, winding key, and its own chime — and time will flow again. Then, and only then, will the door open.';
+  const RESTORE_NARRATION = 'The master clock wakes. Pendulum swinging, hands turning — time flows again, the frost melts from the door, and the master’s portrait warms, as if he is smiling.';
   const $ = (id) => document.getElementById(id);
   const toastEl = $('toast');
   let toastTimer = null;
@@ -153,7 +158,7 @@ export function initGame(state) {
   document.querySelectorAll('.overlay').forEach((ov) => {
     ov.addEventListener('click', (e) => { if (e.target === ov) ov.hidden = true; });
   });
-  $('intro-begin').addEventListener('click', () => { sound.click(); sound.startAmbient(); closeOverlay('intro-overlay'); });
+  $('intro-begin').addEventListener('click', () => { sound.click(); sound.startAmbient(); closeOverlay('intro-overlay'); narrator.speak(INTRO_NARRATION); });
   $('story-btn').addEventListener('click', () => { sound.click(); openOverlay('intro-overlay'); });
 
   // ---------- sound toggle ----------
@@ -164,6 +169,20 @@ export function initGame(state) {
     $('sound-btn').setAttribute('aria-pressed', String(state.muted));
     if (!state.muted) sound.click();
   });
+
+  // ---------- narration toggle (Starfield edition) ----------
+  const narrateBtn = $('narrate-btn');
+  if (!narrator.supported) {
+    narrateBtn.hidden = true;
+  } else {
+    narrateBtn.addEventListener('click', () => {
+      state.narrated = !state.narrated;
+      narrateBtn.classList.toggle('on', state.narrated);
+      narrateBtn.setAttribute('aria-pressed', String(state.narrated));
+      if (state.narrated) narrator.speak('Narration on. I will read the story aloud as you play.');
+      else narrator.stop();
+    });
+  }
 
   // ---------- keypad ----------
   function renderKeypad() {
@@ -352,6 +371,7 @@ export function initGame(state) {
         renderInventory(); renderRoom(); renderClock();
         setTimeout(() => {
           closeOverlay('clock-overlay');
+          narrator.speak(RESTORE_NARRATION);
           toast('The master clock wakes. Pendulum swinging, hands turning — time flows again, the frost melts from the door, and the master\u2019s portrait warms, as if he is smiling.');
         }, 2100);
         return;
@@ -382,6 +402,9 @@ export function initGame(state) {
         $('painting-msg').innerHTML = state.clockRestored
           ? 'The painted clock still reads <strong>4:20</strong> \u2014 but the portrait has warmed, lamplight on the master\u2019s face, and he looks almost glad to see you.'
           : 'The painted clock reads <strong>4:20</strong> &mdash; the hour the master left, the night every clock in the house stopped.';
+        narrator.speak(state.clockRestored
+          ? 'The painted clock still reads 4:20 — but the portrait has warmed, lamplight on the master’s face, and he looks almost glad to see you.'
+          : 'The painted clock reads 4:20 — the hour the master left, the night every clock in the house stopped.');
         openOverlay('painting-overlay');
         renderRoom();
         break;
@@ -480,6 +503,9 @@ export function initGame(state) {
     $('win-stats').textContent =
       `Escaped in ${formatTime(elapsedSeconds(state))} · ${state.moves} moves · ${state.hintsShown} hint${state.hintsShown === 1 ? '' : 's'} used${trueEnding ? ' · true ending' : ''}.`;
     openOverlay('win-overlay');
+    narrator.speak(trueEnding
+      ? `${$('win-text').textContent} ${$('win-secret').textContent}`
+      : $('win-text').textContent);
   }
   function restart() {
     window.location.href = window.location.pathname;
